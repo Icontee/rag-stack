@@ -1,0 +1,98 @@
+name: rag-stack
+
+services:
+  # Vector database: stores the document embeddings and searches them.
+  qdrant:
+    image: qdrant/qdrant:v1.21.0        # pinned so every build is the same
+    ports:
+      - "127.0.0.1:6333:6333"           # reachable from this computer only
+    volumes:
+      - qdrant_data:/qdrant/storage     # data survives container restarts
+    healthcheck:
+      # The image has no curl, so bash opens the connection itself.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/6333 &&
+          printf 'GET /readyz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  # Runs the language model on this computer, for free.
+  ollama:
+    image: ollama/ollama:0.40.25
+    volumes:
+      - ollama_data:/root/.ollama       # the language model downloads only once
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  # Downloads the language model, then exits.
+  ollama-pull:
+    image: ollama/ollama:0.40.25
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen3.5:4b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  # The web API: http://localhost:8000/docs
+  api:
+    build: .
+    image: rag-stack:dev
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      QDRANT_URL: http://qdrant:6333    # containers reach each other by service name
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - model_cache:/models
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 60s                 # the first start downloads the embedding model
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # One-off commands, such as loading the docs. It starts only when asked:
+  #   docker compose run --rm tools python -m app.ingest
+  tools:
+    build: .
+    image: rag-stack:dev
+    profiles: ["tools"]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - model_cache:/models             # the embedding model downloads only once
+    depends_on:
+      qdrant:
+        condition: service_healthy      # wait for the health check to pass
+
+volumes:
+  qdrant_data:
+  model_cache:
+  ollama_data:

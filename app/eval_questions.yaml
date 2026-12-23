@@ -1,0 +1,71 @@
+# Each question lists every section that would be a good result.
+# A page address that ends in "/" accepts any section of that page.
+# The questions use everyday words on purpose, as a real person would.
+- question: How do I stop a pod from being killed while it is still starting up?
+  expect:
+    - workloads/pods/probes/#startup-probe
+    - workloads/pods/probes/#when-should-you-use-a-startup-probe
+    - workloads/pods/pod-lifecycle/#startup-probe
+- question: How can I check that my app is ready before it receives traffic?
+  expect:
+    - workloads/pods/probes/#readiness-probe
+    - workloads/pods/probes/#when-should-you-use-a-readiness-probe
+    - workloads/pods/pod-lifecycle/#readiness-probe
+- question: How do I run one copy of a pod on every machine in the cluster?
+  expect: [workloads/controllers/daemonset/]
+- question: How do I undo a bad release?
+  expect:
+    - workloads/controllers/deployment/#rolling-back-a-deployment
+    - workloads/controllers/deployment/#rolling-back-to-a-previous-revision
+- question: How do I limit how many extra pods are created during an update?
+  expect:
+    - workloads/controllers/deployment/#max-surge
+    - workloads/controllers/deployment/#rolling-update-deployment
+- question: How do I delete finished jobs automatically?
+  expect:
+    - workloads/controllers/ttlafterfinished/
+    - workloads/controllers/job/#ttl-mechanism-for-finished-jobs
+- question: How many times is a failed job tried again?
+  expect: [workloads/controllers/job/#pod-backoff-failure-policy]
+- question: What happens if a scheduled job is still running when the next one is due?
+  expect: [workloads/controllers/cron-jobs/]
+- question: How do I keep a minimum number of replicas running while nodes are drained?
+  expect:
+    - workloads/pods/disruptions/#pod-disruption-budgets
+    - workloads/pods/disruptions/#pdb-example
+- question: Why does my container keep restarting with longer and longer waits?
+  expect:
+    - workloads/pods/pod-lifecycle/#container-restarts
+    - workloads/pods/pod-lifecycle/#configurable-container-restart-delay
+    - workloads/pods/pod-lifecycle/#reduced-container-restart-delay
+- question: How do I keep pods off certain nodes unless they are allowed there?
+  expect: [scheduling-eviction/taint-and-toleration/]
+- question: How do I make a pod run only on nodes with a certain label?
+  expect:
+    - scheduling-eviction/assign-pod-node/#nodeselector
+    - scheduling-eviction/assign-pod-node/#node-affinity
+- question: What happens when a container uses more memory than it is allowed?
+  expect: [configuration/manage-resources-containers/]
+- question: How do I block all incoming network traffic to pods by default?
+  expect:
+    - services-networking/network-policies/#default-deny-all-ingress-traffic
+    - services-networking/network-policies/#default-deny-all-ingress-and-all-egress-traffic
+- question: How do I reach each pod directly instead of through one shared IP?
+  expect: [services-networking/service/#headless-services]
+- question: How do I point a service at a database outside the cluster?
+  expect:
+    - services-networking/service/#externalname
+    - services-networking/service/#without-selectors
+    - services-networking/service/#services-without-selectors
+- question: How do I cap the total CPU and memory one team can use?
+  expect: [policy/resource-quotas/]
+- question: How do I add more pods automatically when load goes up?
+  expect: [workloads/autoscaling/horizontal-pod-autoscale/]
+- question: When does Kubernetes download an image again instead of using the local copy?
+  expect:
+    - containers/images/#image-pull-policy
+    - containers/images/#imagepullpolicy-defaulting
+- question: How do I protect stored passwords from someone who can read etcd?
+  expect:
+    - security/secrets-good-practices/
+    - configuration/secret/
